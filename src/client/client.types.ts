@@ -154,7 +154,11 @@ type UnusedKeys<Path extends string, PathParams> =
       : never
     : never;
 
-/** Each key without a placeholder, typed as the runtime error's advice. */
+/**
+ * Each key without a placeholder, typed as the runtime error's advice.
+ * Optional, so that when the values are a union, the error lands on the
+ * member that has the key, not on one that lacks it.
+ */
 type ExtraPathParams<Path extends string, PathParams> = [
   UnusedKeys<Path, PathParams>,
 ] extends [never]
@@ -163,7 +167,7 @@ type ExtraPathParams<Path extends string, PathParams> = [
       [Key in UnusedKeys<
         Path,
         PathParams
-      >]: `path ${Path} has no {${Key}} — add the placeholder or drop the value`;
+      >]?: `path ${Path} has no {${Key}} — add the placeholder or drop the value`;
     };
 
 /**

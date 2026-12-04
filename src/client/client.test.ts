@@ -1,5 +1,5 @@
 import { inspect } from "node:util";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { ArthronError } from "../error/arthron-error";
 import { logging } from "../plugins/logging/logging";
 import { retry, retryWithSleep } from "../plugins/retry/retry";
@@ -10,6 +10,7 @@ import { arthron } from "./client";
 import type {
   ArthronClient,
   ArthronClientOptions,
+  PathParamsOption,
   RequestOptions,
 } from "./client.types";
 
@@ -235,6 +236,15 @@ describe("arthron — pathParams against a literal path", () => {
       api.get(path, { pathParams, meta: { retry: false, skipAuht: true } });
     };
     expect(typeOnly).toBeTypeOf("function");
+  });
+  it("names the union member that has a key without a placeholder", () => {
+    // A ternary's values: only one member has {x}, which the path lacks.
+    const pick = (both: boolean) => (both ? { id: "1", x: 1 } : { id: "1" });
+    type Option = PathParamsOption<"/users/{id}", ReturnType<typeof pick>>;
+    expectTypeOf<{ pathParams: { id: string } }>().toExtend<Option>();
+    expectTypeOf<{
+      pathParams: { id: string; x: number };
+    }>().not.toExtend<Option>();
   });
   it("names placeholders the way fillPath does", async () => {
     const { api, fetch } = make();
