@@ -3,6 +3,7 @@ export type {
   ArthronClient,
   ArthronClientOptions,
   HttpMethod,
+  PathParamsOption,
   RequestOptions,
   RequestOptionsWithMethod,
 } from "./client/client.types";

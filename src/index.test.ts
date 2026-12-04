@@ -29,6 +29,15 @@ describe("public surface", () => {
     // @ts-expect-error import RetryOptions from "arthron/plugins"
     expectTypeOf<import("./").RetryOptions>().not.toBeNever();
   });
+  it("exports the pathParams option the methods add", () => {
+    // A declaration file that names a method's type needs it exported.
+    expectTypeOf<{ pathParams: { id: number } }>().toExtend<
+      import("./").PathParamsOption<"/users/{id}", { id: number }>
+    >();
+    expectTypeOf<{ pathParams: { ID: number } }>().not.toExtend<
+      import("./").PathParamsOption<"/users/{id}", { ID: number }>
+    >();
+  });
   it("names the client's types after what they are", () => {
     expectTypeOf(arthron()).toEqualTypeOf<import("./").ArthronClient>();
     // Types only: calling get() here would send a request no test awaits.

@@ -118,35 +118,185 @@ export interface ArthronClientOptions
   throwOn?: (response: Response) => boolean;
 }
 
+/**
+ * The `{name}` placeholders of a path, found as fillPath's
+ * `/\{([^{}/]+)\}/g` finds them: at each "{", the text up to the next "}"
+ * is a name unless it is empty or holds "{" or "/". The scan goes on after
+ * the "}", or, when there was no name, after the "{".
+ */
+type PathParamNames<
+  Path extends string,
+  Found extends string = never,
+> = Path extends `${string}{${infer Rest}`
+  ? Rest extends `${infer Name}}${infer After}`
+    ? Name extends "" | `${string}{${string}` | `${string}/${string}`
+      ? PathParamNames<Rest, Found>
+      : PathParamNames<After, Found | Name>
+    : Found
+  : Found;
+
+/** The keys of `T` that are not optional. */
+type RequiredKeys<T> = {
+  [Key in keyof T]-?: Pick<T, Key> extends Required<Pick<T, Key>> ? Key : never;
+}[keyof T];
+
+/**
+ * Keys of `pathParams` that name no placeholder. A number key names the
+ * placeholder it spells (`{ 0: "x" }` fills `{0}`). Optional keys and symbol
+ * keys pass: fillPath only sees the string keys that are there.
+ */
+type UnusedKeys<Path extends string, PathParams> =
+  RequiredKeys<PathParams> extends infer Key
+    ? Key extends string | number
+      ? `${Key}` extends PathParamNames<Path>
+        ? never
+        : Key
+      : never
+    : never;
+
+/** Each key without a placeholder, typed as the runtime error's advice. */
+type ExtraPathParams<Path extends string, PathParams> = [
+  UnusedKeys<Path, PathParams>,
+] extends [never]
+  ? unknown
+  : {
+      [Key in UnusedKeys<
+        Path,
+        PathParams
+      >]: `path ${Path} has no {${Key}} — add the placeholder or drop the value`;
+    };
+
+/**
+ * What a call adds to `RequestOptions` for `pathParams`: every placeholder
+ * of a literal path, nothing else. Nothing (`unknown`) when the path is not
+ * one literal — `string`, a template with a `${string}` hole, a union — or
+ * when the values have no known keys (a `Record<string, …>`).
+ *
+ * `Path` arrives as `` `${Path}` ``: a forwarded `(path, requestOptions)`
+ * then meets the same type it came with, which TypeScript 5.0–5.4 need.
+ * Exported so that a declaration file can name a method's type.
+ */
+export type PathParamsOption<Path extends string, PathParams> = [
+  PathParams,
+] extends [never]
+  ? // Never taken: this is where TypeScript infers PathParams from the call.
+    { pathParams?: PathParams }
+  : [Path] extends [never]
+    ? unknown
+    : true extends (
+          PathParams extends unknown
+            ? string extends keyof PathParams
+              ? true
+              : false
+            : never
+        )
+      ? unknown
+      : // A record with no keys fits Record<Path, 0> only when Path names
+        // no key of its own: a template with a `${string}` hole.
+        Record<never, 0> extends Record<Path, 0>
+        ? unknown
+        : [{ [Member in Path]: Exclude<Path, Member> }[Path]] extends [never]
+          ? {
+              pathParams?: {
+                [Name in PathParamNames<Path>]: string | number;
+              } & ExtraPathParams<Path, PathParams>;
+            }
+          : unknown;
+
+/**
+ * The methods take `path` as `` `${Path}` | (string & {}) ``: TypeScript
+ * fills `Path` from a string literal, and with `never` from a `string`, so
+ * only a literal path checks `pathParams`. A template that holds a type
+ * parameter (`` `/${R}/{id}` ``) fills `Path` with itself, and the check
+ * cannot be decided before `R` is: pass such a path `as string`.
+ */
 export interface ArthronClient {
-  get(path: string, requestOptions?: RequestOptions): ResponsePromise;
-  delete(path: string, requestOptions?: RequestOptions): ResponsePromise;
-  head(path: string, requestOptions?: RequestOptions): ResponsePromise;
-  post(
-    path: string,
-    body?: unknown,
-    requestOptions?: RequestOptions,
+  get<
+    Path extends string = never,
+    PathParams extends Record<string, string | number> = Record<
+      string,
+      string | number
+    >,
+  >(
+    path: `${Path}` | (string & {}),
+    requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
-  put(
-    path: string,
-    body?: unknown,
-    requestOptions?: RequestOptions,
+  delete<
+    Path extends string = never,
+    PathParams extends Record<string, string | number> = Record<
+      string,
+      string | number
+    >,
+  >(
+    path: `${Path}` | (string & {}),
+    requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
-  patch(
-    path: string,
+  head<
+    Path extends string = never,
+    PathParams extends Record<string, string | number> = Record<
+      string,
+      string | number
+    >,
+  >(
+    path: `${Path}` | (string & {}),
+    requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
+  ): ResponsePromise;
+  post<
+    Path extends string = never,
+    PathParams extends Record<string, string | number> = Record<
+      string,
+      string | number
+    >,
+  >(
+    path: `${Path}` | (string & {}),
     body?: unknown,
-    requestOptions?: RequestOptions,
+    requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
+  ): ResponsePromise;
+  put<
+    Path extends string = never,
+    PathParams extends Record<string, string | number> = Record<
+      string,
+      string | number
+    >,
+  >(
+    path: `${Path}` | (string & {}),
+    body?: unknown,
+    requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
+  ): ResponsePromise;
+  patch<
+    Path extends string = never,
+    PathParams extends Record<string, string | number> = Record<
+      string,
+      string | number
+    >,
+  >(
+    path: `${Path}` | (string & {}),
+    body?: unknown,
+    requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
   /** RFC 10008 QUERY: safe and idempotent like GET, but the query travels in the body. */
-  query(
-    path: string,
+  query<
+    Path extends string = never,
+    PathParams extends Record<string, string | number> = Record<
+      string,
+      string | number
+    >,
+  >(
+    path: `${Path}` | (string & {}),
     body?: unknown,
-    requestOptions?: RequestOptions,
+    requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
   /** Any method — the extension point for verbs without their own helper. */
-  request(
-    path: string,
-    requestOptions: RequestOptionsWithMethod,
+  request<
+    Path extends string = never,
+    PathParams extends Record<string, string | number> = Record<
+      string,
+      string | number
+    >,
+  >(
+    path: `${Path}` | (string & {}),
+    requestOptions: RequestOptionsWithMethod &
+      PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
   /**
    * New client with these plugins added: a plugin replaces the one with its
