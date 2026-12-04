@@ -12,6 +12,7 @@ import {
   createResponseInterceptor,
   type DescriptionExtractor,
   isArthronError,
+  type RequestOptions,
   type ResponsePromise,
   SchemaMismatchError,
   type SseEvent,
@@ -160,6 +161,45 @@ retry({ retryOn: [503] });
 bearerAuth({ tokenOrigins: ["https://api.example.com"], token: () => "t" });
 // @ts-expect-error the built-in plugins come from arthron/plugins
 export type FromMain = typeof import("arthron").retry;
+
+// pathParams are checked against a literal path, and left as they were
+// for any other path or a Record of values.
+const modelPath = "/projects/{projectId}/models/{name}";
+api.get(modelPath, { pathParams: { projectId: 1, name: "m" } });
+// @ts-expect-error {name} has no value
+api.get(modelPath, { pathParams: { projectId: 1 } });
+// @ts-expect-error the path has {projectId}, not {projectid}
+api.post(modelPath, {}, { pathParams: { projectid: 1, name: "m" } });
+const anyPath: string = modelPath;
+api.get(anyPath, { pathParams: { id: 1 } });
+const values: Record<string, string> = {};
+api.get(modelPath, { pathParams: values });
+const callOptions: RequestOptions = { tenant: "acme" };
+api.get(modelPath, callOptions);
+const byPath = <P extends string>(path: P, id: string) =>
+  api.get(path, { pathParams: { id } });
+const forwarding: ArthronClient = {
+  ...api,
+  get: (path, requestOptions) => api.get(path, requestOptions),
+};
+void [byPath, forwarding];
+// What the check cannot read is passed as a string: a path built from a type
+// parameter, and (on TypeScript 5.0–5.4) a path a wrapper prefixes.
+const byResource = <R extends "users" | "teams">(resource: R, id: string) =>
+  api.get(`/${resource}/{id}` as string, { pathParams: { id } });
+const prefixed: ArthronClient = {
+  ...api,
+  get: (path, requestOptions) =>
+    api.get(`/v2${path}` as string, requestOptions),
+};
+const byKind = <R extends "users">(kind: R) =>
+  // @ts-expect-error which keys the path takes depends on R
+  api.get(`/${kind}/{id}`, { pathParams: { id: 1 } });
+const byValues = <P extends { projectId: string; name: string }>(values: P) =>
+  api.get(modelPath, { pathParams: values });
+void [byResource, prefixed, byKind, byValues];
+// A declaration file names the methods' types (the declaration setup).
+export const { get: getFromApi } = api;
 
 export async function run(): Promise<void> {
   const pending: ResponsePromise = api.get("/users/{id}", {

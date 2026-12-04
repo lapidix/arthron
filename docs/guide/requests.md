@@ -74,6 +74,26 @@ These are a `TypeError`, and nothing is sent:
 
 Without `pathParams`, braces are left in the path as they are.
 
+With a literal path, TypeScript checks the keys before anything runs. Each placeholder needs a `string` or `number`, and each key needs a placeholder, so these are type errors:
+
+- a placeholder without a value, or with a key typed optional (`id?: string`)
+- a misspelt or extra key
+
+```ts
+api.get("/users/{id}", { pathParams: { ID: id } });
+// Type error: path /users/{id} has no {ID} — add
+// the placeholder or drop the value
+```
+
+The keys are not checked, and only the runtime check applies, when:
+
+- the path's type is `string`, or a template with a `string` in it (`` `/${segment}/{id}` ``)
+- the path is one of several literals, such as a ternary
+- the values are a `Record<string, …>`
+- the options are typed `RequestOptions`
+
+A path built from a type parameter, such as `` `/${resource}/{id}` `` with `resource: R`, is a type error whatever its keys: TypeScript cannot read its placeholders before `R` is known. Pass it `as string`.
+
 ::: tip
 Use `pathParams` instead of building the path with a template string. It is the reason a hostile id cannot reach another endpoint.
 :::
@@ -128,7 +148,7 @@ The URL check applies to the global fetch. A `fetchFn` you pass decides its own 
 
 ## Types
 
-All four come from `arthron`.
+All five come from `arthron`.
 
 | Type | What it is |
 | --- | --- |
@@ -136,3 +156,4 @@ All four come from `arthron`.
 | `RequestOptionsWithMethod` | What `request` takes: `RequestOptions` with a `method` and a `body` |
 | `HttpMethod` | The methods arthron knows by name, for autocomplete; any other string is allowed too |
 | `QueryParams` | What `queryParams` takes: an object of values or arrays, or a `URLSearchParams` |
+| `PathParamsOption` | What the methods add to `RequestOptions` for a path: the `pathParams` it takes. A declaration file names it in a method's type |

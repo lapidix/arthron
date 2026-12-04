@@ -7,7 +7,11 @@ import { timeout } from "../plugins/timeout/timeout";
 import { fakeFetch, jsonResponse } from "../testkit/fetch.testkit";
 import type { Plugin } from "../types/plugin.types";
 import { arthron } from "./client";
-import type { ArthronClientOptions, RequestOptions } from "./client.types";
+import type {
+  ArthronClient,
+  ArthronClientOptions,
+  RequestOptions,
+} from "./client.types";
 
 // Public types are interfaces, so a plugin package can extend them.
 declare module "./client.types" {
@@ -150,6 +154,175 @@ describe("arthron — requests", () => {
       'arthron: request() needs a method — e.g. request(path, { method: "OPTIONS" }); use get/post/... for the common verbs',
     );
     expect(fetch.calls).toHaveLength(0);
+  });
+});
+
+describe("arthron — pathParams against a literal path", () => {
+  const path = "/projects/{projectId}/models/{name}";
+
+  it("fills every placeholder of a literal path", async () => {
+    const { api, fetch } = make();
+    await api.get(path, { pathParams: { projectId: 7, name: "m" } });
+    expect(fetch.calls[0]?.url).toBe("https://a/v1/projects/7/models/m");
+  });
+  it("types a missing placeholder as an error", async () => {
+    const { api } = make();
+    // @ts-expect-error — {name} has no value
+    const call = api.get(path, { pathParams: { projectId: "p" } });
+    await expect(call).rejects.toThrow("has {name} but no value");
+  });
+  it("types a misspelt key as an error", async () => {
+    const { api } = make();
+    const projectid = "p";
+    // @ts-expect-error — the path has {projectId}, not {projectid}
+    const call = api.get(path, { pathParams: { projectid, name: "m" } });
+    await expect(call).rejects.toThrow(TypeError);
+  });
+  it("types a key without a placeholder as an error", async () => {
+    const { api } = make();
+    const pathParams = { projectId: "p", name: "m", version: 2 };
+    // @ts-expect-error — the path has no {version}
+    const call = api.get(path, { pathParams });
+    await expect(call).rejects.toThrow("has no {version}");
+    // @ts-expect-error — the path has no placeholders at all
+    const none = api.get("/users", { pathParams: { id: 1 } });
+    await expect(none).rejects.toThrow("has no {id}");
+  });
+  it("types the check on every method that takes a path", () => {
+    // Type-checked, never run.
+    const typeOnly = () => {
+      const { api } = make();
+      // @ts-expect-error — no values
+      api.delete(path, { pathParams: {} });
+      // @ts-expect-error — no values
+      api.head(path, { pathParams: {} });
+      // @ts-expect-error — no values
+      api.post(path, {}, { pathParams: {} });
+      // @ts-expect-error — no values
+      api.put(path, {}, { pathParams: {} });
+      // @ts-expect-error — no values
+      api.patch(path, {}, { pathParams: {} });
+      // @ts-expect-error — no values
+      api.query(path, {}, { pathParams: {} });
+      // @ts-expect-error — {ID} is not {id}
+      api.request("/users/{id}", { method: "OPTIONS", pathParams: { ID: 1 } });
+    };
+    expect(typeOnly).toBeTypeOf("function");
+  });
+  it("types a value or key that may be missing as an error", () => {
+    // Type-checked, never run.
+    const typeOnly = () => {
+      const { api } = make();
+      const projectId = undefined as string | undefined;
+      // @ts-expect-error — undefined would be sent as a segment
+      api.get(path, { pathParams: { projectId, name: "m" } });
+      const maybe: { projectId?: string; name: string } = { name: "m" };
+      // @ts-expect-error — {projectId} may have no value
+      api.get(path, { pathParams: maybe });
+      // @ts-expect-error — {name} has no value
+      api.get(path, { pathParams: { projectId: "p" }, throwOn: () => true });
+    };
+    expect(typeOnly).toBeTypeOf("function");
+  });
+  it("keeps the option names and meta keys checked", () => {
+    // Type-checked, never run.
+    const typeOnly = () => {
+      const { api } = make();
+      const pathParams = { projectId: "p", name: "m" };
+      // @ts-expect-error — headers, misspelt
+      api.get(path, { pathParams, hedaers: {} });
+      // @ts-expect-error — no such meta key
+      api.get(path, { pathParams, meta: { retry: false, skipAuht: true } });
+    };
+    expect(typeOnly).toBeTypeOf("function");
+  });
+  it("names placeholders the way fillPath does", async () => {
+    const { api, fetch } = make();
+    await api.get("/a/{b{c}/{d/e}", { pathParams: { c: 1 } });
+    expect(fetch.calls[0]?.url).toBe("https://a/v1/a/{b1/{d/e}");
+  });
+  it("takes an optional key that names no placeholder", async () => {
+    const { api, fetch } = make();
+    const values: { orgId: string; projectId?: string } = { orgId: "o" };
+    await api.get("/orgs/{orgId}", { pathParams: values });
+    expect(fetch.calls[0]?.url).toBe("https://a/v1/orgs/o");
+  });
+  it("reads numeric placeholder names and skips symbol keys", async () => {
+    const { api, fetch } = make();
+    const tag = Symbol("tag");
+    const tagged = { id: 1, [tag]: "t" };
+    await api.get("/items/{0}", { pathParams: { 0: "x" } });
+    await api.get("/users/{id}", { pathParams: tagged });
+    expect(fetch.calls.map((c) => c.url)).toEqual([
+      "https://a/v1/items/x",
+      "https://a/v1/users/1",
+    ]);
+  });
+  it("checks values typed by a type parameter through its constraint", async () => {
+    const { api, fetch } = make();
+    const byValues = <P extends { projectId: string }>(values: P) =>
+      api.get("/projects/{projectId}", { pathParams: values });
+    await byValues({ projectId: "p" });
+    expect(fetch.calls[0]?.url).toBe("https://a/v1/projects/p");
+    // Type-checked, never run.
+    const typeOnly = <P extends { projectid: string }>(values: P) =>
+      // @ts-expect-error — the path has {projectId}, not {projectid}
+      api.get("/projects/{projectId}", { pathParams: values });
+    expect(typeOnly).toBeTypeOf("function");
+  });
+  it("cannot check a path built from a type parameter", async () => {
+    const { api, fetch } = make();
+    // TypeScript cannot read the placeholders of a path that holds a type
+    // parameter. Passing the path as a string leaves the call unchecked.
+    const byResource = <R extends "users" | "teams">(resource: R, id: string) =>
+      api.get(`/${resource}/{id}` as string, { pathParams: { id } });
+    await byResource("teams", "1");
+    expect(fetch.calls[0]?.url).toBe("https://a/v1/teams/1");
+    // Type-checked, never run.
+    const typeOnly = <R extends "users">(resource: R) =>
+      // @ts-expect-error — which keys the path takes depends on R
+      api.get(`/${resource}/{id}`, { pathParams: { id: "1" } });
+    expect(typeOnly).toBeTypeOf("function");
+  });
+  it("leaves paths and values it cannot read as they were", async () => {
+    const { api, fetch } = make();
+    const id = "1";
+    const anyPath: string = "/users/{id}";
+    const values: Record<string, string> = { id };
+    const options: RequestOptions = { pathParams: { id } };
+    const segment: string = "v2";
+    const either = id === "1" ? "/a/{x}" : "/b/{y}";
+    const byPath = <P extends string>(target: P) =>
+      api.get(target, { pathParams: { id } });
+    await api.get(anyPath, { pathParams: { id } });
+    await api.get("/users/{id}", { pathParams: values });
+    await api.get("/users/{id}", options);
+    await api.get(either, { pathParams: id === "1" ? { x: 1 } : { y: 1 } });
+    await api.get(`/${segment}/users/{id}`, { pathParams: { id } });
+    await byPath("/users/{id}");
+    expect(fetch.calls.map((c) => c.url)).toEqual([
+      "https://a/v1/users/1",
+      "https://a/v1/users/1",
+      "https://a/v1/users/1",
+      "https://a/v1/a/1",
+      "https://a/v1/v2/users/1",
+      "https://a/v1/users/1",
+    ]);
+  });
+  it("still takes methods written against the old signature", async () => {
+    const { api, fetch } = make();
+    const typed: ArthronClient = {
+      ...api,
+      get: (target: string, requestOptions?: RequestOptions) =>
+        api.get(target, requestOptions),
+    };
+    const forwarding: ArthronClient = {
+      ...api,
+      get: (target, requestOptions) => api.get(target, requestOptions),
+    };
+    await typed.get(path, { pathParams: { projectId: 1, name: "m" } });
+    await forwarding.get(path, { pathParams: { projectId: 1, name: "m" } });
+    expect(fetch.calls).toHaveLength(2);
   });
 });
 

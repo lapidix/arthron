@@ -12,6 +12,15 @@ From 1.0.0 arthron follows [Semantic Versioning](https://semver.org/):
 
 A minor deprecates rather than removes: the old API keeps working, marked `@deprecated` with what to use instead, until the next major. A major may also rename or remove without a deprecation first; its entry then says how to move over, and an old option name that would otherwise be ignored throws a `TypeError` naming its replacement.
 
+## [Unreleased]
+
+### Added
+
+- `pathParams` is type-checked against a literal path. Each `{name}` placeholder needs a `string` or `number`, and each key needs a placeholder: in `api.get("/projects/{projectId}/models/{name}", { pathParams: { projectId } })`, a missing, misspelt or extra key, or a placeholder key typed optional (`projectId?: string`), is a TypeScript error rather than a `TypeError` at runtime. A key without a placeholder reads `path /users/{id} has no {ID} — add the placeholder or drop the value`, the runtime error's advice. Paths whose placeholders TypeScript cannot read — a `string`, a template with a `string` in it, a union of paths — and `Record<string, …>` values or options typed `RequestOptions` are not checked, and compile as before. The methods get two type parameters, `Path` and `PathParams`, inferred from the call; `RequestOptions` is unchanged.
+
+  Two kinds of code that compiled before do not: a path built from a type parameter (`` api.get(`/${resource}/{id}`, …) `` with `resource: R`), whose placeholders TypeScript cannot read before `R` is known, and, on TypeScript 5.0–5.4 only, a method that forwards a prefixed path (`` get: (path, options) => api.get(`/v2${path}`, options) ``). Pass such a path `as string`.
+- `PathParamsOption`, what the methods add to `RequestOptions` for a path, so that a declaration file can name a method's type: `export const { get } = api` with `declaration: true`.
+
 ## [2.1.0] — 2026-10-26
 
 ### Added

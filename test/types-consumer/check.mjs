@@ -86,6 +86,15 @@ const setups = [
     lib: ["ES2022"],
     types: ["node"],
   },
+  {
+    // Emits consumer.d.ts, which has to name the types of what it exports.
+    name: "declaration",
+    file: "consumer.ts",
+    module: "esnext",
+    resolution: "bundler",
+    declaration: true,
+    ...dom,
+  },
 ];
 
 const work = mkdtempSync(join(tmpdir(), "arthron-types-"));
@@ -120,7 +129,9 @@ try {
   for (const s of setups) {
     const compilerOptions = {
       strict: true,
-      noEmit: true,
+      ...(s.declaration
+        ? { declaration: true, emitDeclarationOnly: true }
+        : { noEmit: true }),
       skipLibCheck: false,
       target: "ES2022",
       module: s.module,
@@ -143,7 +154,13 @@ try {
       const output = await new Promise((resolve) => {
         execFile(
           process.execPath,
-          [v.tsc, "-p", `tsconfig.${s.name}.json`],
+          [
+            v.tsc,
+            "-p",
+            `tsconfig.${s.name}.json`,
+            // One folder per version: the runs are parallel.
+            ...(s.declaration ? ["--outDir", `out-${v.version}`] : []),
+          ],
           { cwd: work },
           (error, stdout, stderr) =>
             resolve(error ? `${stdout}${stderr}` || String(error) : null),
