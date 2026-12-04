@@ -19,7 +19,7 @@ pnpm docs:dev        # the docs site with live reload
 pnpm docs:build      # builds the docs site to docs/.vitepress/dist
 ```
 
-Node 22+ for everything — the dev toolchain and the runtime (`engines`). CI runs the full check, `scripts/smoke.mjs` against the built output included, on 22, 24 and 26.
+Node 22+ for everything — the dev toolchain and the runtime (`engines`). CI runs the full check, `scripts/smoke.mjs` against the built output included, on 22, 24 and 26. Its `browsers` job runs in Playwright's image, whose tag in `ci.yml` names the `playwright` version in `test/browser/package.json`: bump both together, or that job fails.
 
 ## Rules
 

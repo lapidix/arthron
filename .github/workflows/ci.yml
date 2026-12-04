@@ -10,11 +10,15 @@ on:
 permissions:
   contents: read
 
+# Every job has a timeout: a step stuck on a slow mirror or download fails in
+# minutes and can be re-run, instead of holding the PR for GitHub's 6-hour
+# default. The jobs usually finish in 20 s to 2 min.
 jobs:
   # Node 22+ is both the toolchain and the supported runtime, so one job
   # covers everything, the smoke test against dist/ included.
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -48,6 +52,7 @@ jobs:
   # test/types-consumer with their own lockfile, so only this job installs them.
   consumer-types:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -68,10 +73,33 @@ jobs:
   # another origin: CORS preflights, opaque redirects, cookies, aborts and
   # streams behave differently there than in Node. Playwright and its
   # browsers live in test/browser, so only this job installs them.
+  #
+  # It runs in Playwright's image, which ships the browsers and the system
+  # packages they need. `playwright install --with-deps` downloaded all of
+  # that on every run: about 2 minutes, and 37 on a slow apt mirror (#34).
   browsers:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      # The tag must name the `playwright` version in test/browser/package.json.
+      # Dependabot does not update it; the step after checkout fails if they
+      # drift apart.
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      # The runner's user, as in Playwright's CI docs: it owns HOME
+      # (/github/home), and Firefox refuses to start as root under another
+      # user's HOME. --ipc=host is its Docker docs' advice for Chromium, which
+      # can run out of memory in the container's small /dev/shm.
+      options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The Playwright image must match test/browser
+        run: |
+          image="$(node -p 'JSON.parse(require("fs").readFileSync("/ms-playwright/.docker-info", "utf8")).driverVersion')"
+          pinned="$(node -p 'require("./test/browser/package.json").devDependencies.playwright')"
+          if [ "$image" != "$pinned" ]; then
+            echo "::error file=.github/workflows/ci.yml::The browsers job runs the Playwright $image image, but test/browser/package.json pins playwright $pinned — set the job's container image to mcr.microsoft.com/playwright:v$pinned-noble"
+            exit 1
+          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -84,7 +112,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm install --frozen-lockfile --dir test/browser
-      - run: pnpm --dir test/browser exec playwright install --with-deps chromium firefox webkit
       - run: pnpm check:browsers
 
   # The documentation site builds. VitePress lives in docs/ with its own
@@ -93,6 +120,7 @@ jobs:
   # skipped on them.
   docs:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: has-docs
