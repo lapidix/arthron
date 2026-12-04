@@ -12,6 +12,12 @@ From 1.0.0 arthron follows [Semantic Versioning](https://semver.org/):
 
 A minor deprecates rather than removes: the old API keeps working, marked `@deprecated` with what to use instead, until the next major. A major may also rename or remove without a deprecation first; its entry then says how to move over, and an old option name that would otherwise be ignored throws a `TypeError` naming its replacement.
 
+## [Unreleased]
+
+### Fixed
+
+- When `pathParams` is a union and only one member has a key without a placeholder (`cond ? { id } : { id, x: 1 }`), the type error now lands on that key: `Type 'number' is not assignable to type '"path /users/{id} has no {x} — …"'`. It said that `x` was missing from the other member, which read as advice to add it there. Which calls compile does not change.
+
 ## [2.2.0] — 2026-12-04
 
 ### Added
