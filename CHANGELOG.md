@@ -12,7 +12,7 @@ From 1.0.0 arthron follows [Semantic Versioning](https://semver.org/):
 
 A minor deprecates rather than removes: the old API keeps working, marked `@deprecated` with what to use instead, until the next major. A major may also rename or remove without a deprecation first; its entry then says how to move over, and an old option name that would otherwise be ignored throws a `TypeError` naming its replacement.
 
-## [Unreleased]
+## [2.2.0] — 2026-12-04
 
 ### Added
 
@@ -20,6 +20,10 @@ A minor deprecates rather than removes: the old API keeps working, marked `@depr
 
   Two kinds of code that compiled before do not: a path built from a type parameter (`` api.get(`/${resource}/{id}`, …) `` with `resource: R`), whose placeholders TypeScript cannot read before `R` is known, and, on TypeScript 5.0–5.4 only, a method that forwards a prefixed path (`` get: (path, options) => api.get(`/v2${path}`, options) ``). Pass such a path `as string`.
 - `PathParamsOption`, what the methods add to `RequestOptions` for a path, so that a declaration file can name a method's type: `export const { get } = api` with `declaration: true`.
+
+### Fixed
+
+- A `pathParams` value that is not an id — `undefined`, `null`, an object or array, a function, a symbol, `NaN` or `Infinity` — is a `TypeError` before anything is sent, as `""`, `.` and `..` already were. It was printed into the path with `String()` and sent: `/users/undefined`, `/users/%5Bobject%20Object%5D`. Only a value that got past the types reaches this — `id!`, `as string`, plain JavaScript. The message names the kind, never the value. A bigint or a boolean still fills its placeholder as before.
 
 ## [2.1.0] — 2026-10-26
 
@@ -281,6 +285,7 @@ First stable release. Compared with 0.1.0:
 
 - The auth-refresh recipe refreshes once for concurrent 401s and only sends the token to the API's origin; the error-page recipe runs once per call. Both are tested.
 
+[2.2.0]: https://github.com/lapidix/arthron/releases/tag/v2.2.0
 [2.1.0]: https://github.com/lapidix/arthron/releases/tag/v2.1.0
 [2.0.1]: https://github.com/lapidix/arthron/releases/tag/v2.0.1
 [2.0.0]: https://github.com/lapidix/arthron/releases/tag/v2.0.0
