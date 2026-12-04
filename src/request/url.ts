@@ -145,15 +145,23 @@ function toQueryString(queryParams: QueryParams | undefined): string {
  * itself is not printed. `undefined` for a value `String()` prints as an id.
  */
 function notAnId(value: unknown): string | undefined {
-  if (value === undefined || value === null) return String(value);
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? undefined : String(value);
+  switch (typeof value) {
+    case "string":
+    case "bigint":
+    case "boolean":
+      return undefined;
+    case "number":
+      return Number.isFinite(value) ? undefined : String(value);
+    case "undefined":
+      return "undefined";
+    case "object":
+      if (value === null) return "null";
+      return Array.isArray(value) ? "an array" : "an object";
+    case "function":
+      return "a function";
+    case "symbol":
+      return "a symbol";
   }
-  if (Array.isArray(value)) return "an array";
-  if (typeof value === "object") return "an object";
-  if (typeof value === "function") return "a function";
-  if (typeof value === "symbol") return "a symbol";
-  return undefined;
 }
 
 /**
