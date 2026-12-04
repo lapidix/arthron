@@ -208,6 +208,12 @@ export type PathParamsOption<Path extends string, PathParams> = [
           : unknown;
 
 /**
+ * What `pathParams` takes, and what `PathParams` is when a call's values have
+ * no keys TypeScript can read.
+ */
+type PathValues = Record<string, string | number>;
+
+/**
  * The methods take `path` as `` `${Path}` | (string & {}) ``: TypeScript
  * fills `Path` from a string literal, and with `never` from a `string`, so
  * only a literal path checks `pathParams`. A template that holds a type
@@ -215,64 +221,34 @@ export type PathParamsOption<Path extends string, PathParams> = [
  * cannot be decided before `R` is: pass such a path `as string`.
  */
 export interface ArthronClient {
-  get<
-    Path extends string = never,
-    PathParams extends Record<string, string | number> = Record<
-      string,
-      string | number
-    >,
-  >(
+  get<Path extends string = never, PathParams extends PathValues = PathValues>(
     path: `${Path}` | (string & {}),
     requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
   delete<
     Path extends string = never,
-    PathParams extends Record<string, string | number> = Record<
-      string,
-      string | number
-    >,
+    PathParams extends PathValues = PathValues,
   >(
     path: `${Path}` | (string & {}),
     requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
-  head<
-    Path extends string = never,
-    PathParams extends Record<string, string | number> = Record<
-      string,
-      string | number
-    >,
-  >(
+  head<Path extends string = never, PathParams extends PathValues = PathValues>(
     path: `${Path}` | (string & {}),
     requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
-  post<
-    Path extends string = never,
-    PathParams extends Record<string, string | number> = Record<
-      string,
-      string | number
-    >,
-  >(
+  post<Path extends string = never, PathParams extends PathValues = PathValues>(
     path: `${Path}` | (string & {}),
     body?: unknown,
     requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
-  put<
-    Path extends string = never,
-    PathParams extends Record<string, string | number> = Record<
-      string,
-      string | number
-    >,
-  >(
+  put<Path extends string = never, PathParams extends PathValues = PathValues>(
     path: `${Path}` | (string & {}),
     body?: unknown,
     requestOptions?: RequestOptions & PathParamsOption<`${Path}`, PathParams>,
   ): ResponsePromise;
   patch<
     Path extends string = never,
-    PathParams extends Record<string, string | number> = Record<
-      string,
-      string | number
-    >,
+    PathParams extends PathValues = PathValues,
   >(
     path: `${Path}` | (string & {}),
     body?: unknown,
@@ -281,10 +257,7 @@ export interface ArthronClient {
   /** RFC 10008 QUERY: safe and idempotent like GET, but the query travels in the body. */
   query<
     Path extends string = never,
-    PathParams extends Record<string, string | number> = Record<
-      string,
-      string | number
-    >,
+    PathParams extends PathValues = PathValues,
   >(
     path: `${Path}` | (string & {}),
     body?: unknown,
@@ -293,10 +266,7 @@ export interface ArthronClient {
   /** Any method — the extension point for verbs without their own helper. */
   request<
     Path extends string = never,
-    PathParams extends Record<string, string | number> = Record<
-      string,
-      string | number
-    >,
+    PathParams extends PathValues = PathValues,
   >(
     path: `${Path}` | (string & {}),
     requestOptions: RequestOptionsWithMethod &
