@@ -12,7 +12,7 @@ From 1.0.0 arthron follows [Semantic Versioning](https://semver.org/):
 
 A minor deprecates rather than removes: the old API keeps working, marked `@deprecated` with what to use instead, until the next major. A major may also rename or remove without a deprecation first; its entry then says how to move over, and an old option name that would otherwise be ignored throws a `TypeError` naming its replacement.
 
-## [Unreleased]
+## [2.2.1] — 2026-12-04
 
 ### Fixed
 
@@ -291,6 +291,7 @@ First stable release. Compared with 0.1.0:
 
 - The auth-refresh recipe refreshes once for concurrent 401s and only sends the token to the API's origin; the error-page recipe runs once per call. Both are tested.
 
+[2.2.1]: https://github.com/lapidix/arthron/releases/tag/v2.2.1
 [2.2.0]: https://github.com/lapidix/arthron/releases/tag/v2.2.0
 [2.1.0]: https://github.com/lapidix/arthron/releases/tag/v2.1.0
 [2.0.1]: https://github.com/lapidix/arthron/releases/tag/v2.0.1
