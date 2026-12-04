@@ -23,6 +23,17 @@ arthron({ fetch: myFetch });
 // fetchFn in 2.0 — pass arthron({ fetchFn })
 ```
 
+A wrong `pathParams` key is caught before anything runs. TypeScript reports it as a string type that carries the fix:
+
+```ts
+api.get("/users/{id}", { pathParams: { ID: id } });
+// Type 'string' is not assignable to type '"path
+// /users/{id} has no {ID} — add the placeholder or
+// drop the value"'.
+```
+
+Correct the key or add the placeholder. Casting the call only moves the mistake to runtime, where the same advice comes back as a `TypeError`.
+
 ## Examples
 
 [`examples/`](https://github.com/lapidix/arthron/tree/main/examples) holds type-checked, runnable recipes:
