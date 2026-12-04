@@ -141,10 +141,28 @@ function toQueryString(queryParams: QueryParams | undefined): string {
 }
 
 /**
+ * What a path value that cannot be an id is, for its error message; the value
+ * itself is not printed. `undefined` for a value `String()` prints as an id.
+ */
+function notAnId(value: unknown): string | undefined {
+  if (value === undefined || value === null) return String(value);
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? undefined : String(value);
+  }
+  if (Array.isArray(value)) return "an array";
+  if (typeof value === "object") return "an object";
+  if (typeof value === "function") return "a function";
+  if (typeof value === "symbol") return "a symbol";
+  return undefined;
+}
+
+/**
  * Fill `{name}` placeholders with encoded values, so each one stays inside
  * its segment: "/", "?" and "#" are encoded, and the values WHATWG URL would
  * turn into a different path — "", "." and ".." — are refused. A placeholder
- * without a value, or a value without a placeholder, is a mistake too.
+ * without a value, or a value without a placeholder, is a mistake too, and so
+ * is a value `String()` would print as something other than an id
+ * ("undefined", "[object Object]", "NaN").
  */
 export function fillPath(
   template: string,
@@ -158,6 +176,12 @@ export function fillPath(
       );
     }
     used.add(name);
+    const shown = notAnId(values[name]);
+    if (shown !== undefined) {
+      throw new TypeError(
+        `arthron: pathParams.${name} needs a string or number, got ${shown} — check the value before the call (dates: date.toISOString())`,
+      );
+    }
     const value = String(values[name]);
     if (value === "" || value === "." || value === "..") {
       throw new TypeError(

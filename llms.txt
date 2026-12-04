@@ -27,7 +27,7 @@ const api = arthron({
 api.get(path, requestOptions?) | api.delete(path, requestOptions?) | api.head(path, requestOptions?)
 api.post(path, body?, requestOptions?) | api.put(…) | api.patch(…) | api.query(path, body?, requestOptions?)   // QUERY = RFC 10008
 api.request(path, { method, body?, ...requestOptions })   // method: HttpMethod (GET…QUERY autocomplete, any string allowed); standard ones sent uppercased; no method → TypeError
-// requestOptions = RequestInit minus method/body, plus queryParams?: Record<string, scalar | scalar[] | null | undefined> | URLSearchParams (arrays → repeated keys; object values → TypeError); headers values may be null to drop a default; meta?: ArthronMeta (plugin settings, not sent); pathParams?: Record<string, string|number> fills {name} placeholders, encoded per segment ("", ".", ".." refused) — use it instead of interpolating ids
+// requestOptions = RequestInit minus method/body, plus queryParams?: Record<string, scalar | scalar[] | null | undefined> | URLSearchParams (arrays → repeated keys; object values → TypeError); headers values may be null to drop a default; meta?: ArthronMeta (plugin settings, not sent); pathParams?: Record<string, string|number> fills {name} placeholders, encoded per segment ("", ".", "..", undefined, null, objects, NaN and Infinity refused) — use it instead of interpolating ids
 ```
 
 Every request method returns `Promise<Response>` plus helpers:

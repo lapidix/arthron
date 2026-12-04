@@ -63,6 +63,14 @@ describe("arthron — requests", () => {
     ).rejects.toBeInstanceOf(TypeError);
     expect(fetch.calls).toHaveLength(0);
   });
+  it("rejects an undefined path value before fetch", async () => {
+    const { api, fetch } = make();
+    const id = undefined as unknown as string;
+    await expect(
+      api.get("/users/{id}", { pathParams: { id } }),
+    ).rejects.toBeInstanceOf(TypeError);
+    expect(fetch.calls).toHaveLength(0);
+  });
   it(".json<T>() works on the client promise", async () => {
     const { api } = make();
     expect(await api.get("/u").json<{ ok: number }>()).toEqual({ ok: 1 });
