@@ -68,6 +68,7 @@ Each value is encoded into its own segment, so an id like `../admin` or `x?role=
 These are a `TypeError`, and nothing is sent:
 
 - an empty value, `.` or `..`
+- `undefined`, `null`, an object, `NaN` or `Infinity`
 - a placeholder without a value
 - a value without a placeholder
 

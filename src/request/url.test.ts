@@ -162,4 +162,28 @@ describe("fillPath", () => {
     expect(() => fillPath("/users/{id}", {})).toThrow(/\{id\}/);
     expect(() => fillPath("/users", { id: 1 })).toThrow(/\{id\}/);
   });
+  // Only reachable past the types (`id!`, `as string`, JavaScript). String()
+  // would send "/users/undefined" or "/users/%5Bobject%20Object%5D".
+  const withId = (id: unknown) => ({ id }) as Record<string, string | number>;
+  it.each([
+    ["undefined", undefined],
+    ["null", null],
+    ["an object", {}],
+    ["an object", new Date(0)],
+    ["an array", ["a"]],
+    ["a function", () => "a"],
+    ["a symbol", Symbol("a")],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["-Infinity", Number.NEGATIVE_INFINITY],
+  ])("rejects %s, which is not an id", (shown, id) => {
+    expect(() => fillPath("/users/{id}", withId(id))).toThrow(
+      `arthron: pathParams.id needs a string or number, got ${shown} — check the value before the call (dates: date.toISOString())`,
+    );
+  });
+  it("keeps taking a bigint, which prints as the id", () => {
+    expect(fillPath("/users/{id}", withId(12345678901234567890n))).toBe(
+      "/users/12345678901234567890",
+    );
+  });
 });
