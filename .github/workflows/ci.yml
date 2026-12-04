@@ -10,11 +10,15 @@ on:
 permissions:
   contents: read
 
+# Every job has a timeout: a step stuck on a slow mirror or download fails in
+# minutes and can be re-run, instead of holding the PR for GitHub's 6-hour
+# default. The jobs usually finish in 20 s to 2 min.
 jobs:
   # Node 22+ is both the toolchain and the supported runtime, so one job
   # covers everything, the smoke test against dist/ included.
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -48,6 +52,7 @@ jobs:
   # test/types-consumer with their own lockfile, so only this job installs them.
   consumer-types:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -70,6 +75,7 @@ jobs:
   # browsers live in test/browser, so only this job installs them.
   browsers:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -93,6 +99,7 @@ jobs:
   # skipped on them.
   docs:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: has-docs
