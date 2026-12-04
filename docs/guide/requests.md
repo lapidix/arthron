@@ -94,6 +94,15 @@ The keys are not checked, and only the runtime check applies, when:
 
 A path built from a type parameter, such as `` `/${resource}/{id}` `` with `resource: R`, is a type error whatever its keys: TypeScript cannot read its placeholders before `R` is known. Pass it `as string`.
 
+Values typed by an `interface` do not compile, even with the right keys: an interface has no index signature, and `pathParams` takes a `Record<string, string | number>`. Write their type as a `type` alias, or spread the value. A spread is still checked:
+
+```ts
+interface UserParams { id: string }
+const params: UserParams = { id };
+api.get("/users/{id}", { pathParams: params }); // type error
+api.get("/users/{id}", { pathParams: { ...params } }); // checked
+```
+
 ::: tip
 Use `pathParams` instead of building the path with a template string. It is the reason a hostile id cannot reach another endpoint.
 :::
