@@ -257,6 +257,29 @@ describe("arthron — pathParams against a literal path", () => {
     await api.get("/orgs/{orgId}", { pathParams: values });
     expect(fetch.calls[0]?.url).toBe("https://a/v1/orgs/o");
   });
+  it("takes values typed by an interface once they are spread", async () => {
+    interface Values {
+      projectId: string;
+      name: string;
+    }
+    const values: Values = { projectId: "p", name: "m" };
+    const { api, fetch } = make();
+    await api.get(path, { pathParams: { ...values } });
+    expect(fetch.calls[0]?.url).toBe("https://a/v1/projects/p/models/m");
+    // Type-checked, never run.
+    const typeOnly = () => {
+      // @ts-expect-error — an interface has no index signature
+      api.get(path, { pathParams: values });
+      interface Misspelt {
+        projectid: string;
+        name: string;
+      }
+      const misspelt: Misspelt = { projectid: "p", name: "m" };
+      // @ts-expect-error — the path has {projectId}, not {projectid}
+      api.get(path, { pathParams: { ...misspelt } });
+    };
+    expect(typeOnly).toBeTypeOf("function");
+  });
   it("reads numeric placeholder names and skips symbol keys", async () => {
     const { api, fetch } = make();
     const tag = Symbol("tag");
